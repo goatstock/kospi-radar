@@ -340,7 +340,9 @@ const kstDay=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 let LP=null;const LIVEP=()=>LP||(LP=(async()=>{let j=null;try{j=await fetch("data/live/prices.json?t="+Math.floor(Date.now()/300000)).then(r=>r.ok?r.json():null);if(j&&j.day!=kstDay())j=null}catch(e){}
  if(mktOpen()){try{const k=await fetch("https://goatstock-live.ppopposs22.workers.dev/i").then(r=>r.json());j=j||{day:kstDay(),p:{}};j.t=k.t.slice(0,5);j.idx=Object.entries(k.i).map(([c,q])=>({code:c,close:q[0],pct:q[1]}));j.rt=true}catch(e){}}
  setTimeout(()=>LP=null,8000);return j})());
-async function J(p){const d=await J0(p);if(!/^data\/KR\//.test(p))return d;const L=await LIVEP();if(!L)return d;
+/* 12-03 회장님 "안맞노": PC 자료가 멈춰도 지수 종가는 매일 갱신되는 IDXH(서버 수집)로 덮어씀 */
+async function ixFresh(d){try{await idxLoad()}catch(e){return}if(!IDXH||!IDXH.s)return;d.forEach(x=>{const S=IDXH.s[x.symbol];if(!S||!S.d||S.d.length<2)return;const L=S.d[S.d.length-1],P=S.d[S.d.length-2];if(String(L[0])>String(x.date||"").slice(0,10)&&L[4]>0&&P[4]>0){x.close=+L[4];x.change_pct=(L[4]/P[4]-1)*100;x.date=String(L[0])}})}
+async function J(p){const d=await J0(p);if(p=="data/KR/global.json"&&Array.isArray(d))await ixFresh(d);if(!/^data\/KR\//.test(p))return d;const L=await LIVEP();if(!L)return d;
  if(p=="data/KR/index.json"&&d.rows&&d._lv!==L.t){d.rows.forEach(r=>{const q=L.p[r[0]];if(q){r[4]=q[0];if(q[1]!=null)r[5]=q[1]}});d._lv=L.t}
  else if(p=="data/KR/global.json"&&Array.isArray(d)){(L.idx||[]).forEach(q=>{const s=q.code=="KOSPI"?"^KS11":q.code=="KOSDAQ"?"^KQ11":null;const x=d.find(y=>y.symbol==s);if(x&&q.close){x.close=q.close;x.change_pct=q.pct;x.date=L.day+" "+L.t+" 장중"}});d._lv=L.t}
  else if(d&&d.signal&&d.code&&d._lv!==L.t){const q=L.p[d.code];if(q){d.signal.close=q[0];if(q[1]!=null)d.signal.change_pct=q[1];d._lv=L.t}}
