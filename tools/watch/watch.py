@@ -41,7 +41,12 @@ ix = F.get("data/KR/index.json")
 if ix:
     age = (time.time() * 1000 - ix) / 60000
     print(f"PC 레이더 자료(index.json) {age:.0f}분 전 갱신")
-    if now.weekday() < 5 and 1000 <= hm <= 1530 and age > 90: warn.append(f"PC 레이더 자료가 {age:.0f}분째 갱신 안 됨(회장님 PC 프로그램 확인)")
+    # 12-03: 11/24~12/02 PC 멈춤을 놓친 일 → 경고가 아니라 실패(메일)로 바꿈
+    lim = (70 if now.weekday() == 0 else 20) * 60  # 전 거래일 장마감 갱신 기준(월요일은 주말 포함)
+    if now.weekday() < 5 and 1000 <= hm <= 1530 and age > 90: bad.append(f"PC 레이더 자료가 {age:.0f}분째 갱신 안 됨(회장님 PC·레이더 프로그램 확인)")
+    elif now.weekday() < 5 and hm >= 830 and age > lim: bad.append(f"PC 레이더 자료가 {age/60:.0f}시간째 갱신 안 됨(회장님 PC·레이더 프로그램 확인)")
+else:
+    bad.append("PC 레이더 자료(index.json) 갱신 시각을 읽지 못함")
 
 print(f"{now:%Y-%m-%d %H:%M} KST 점검")
 for w in warn: print("주의:", w)
