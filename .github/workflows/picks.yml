@@ -1,0 +1,26 @@
+name: 자동 모의매매 후보 계산
+on:
+  schedule:
+    - cron: "20 7 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/lab/picks.py", ".github/workflows/picks.yml"]
+permissions:
+  id-token: write
+  contents: read
+concurrency: { group: picks, cancel-in-progress: true }
+jobs:
+  picks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python tools/lab/picks.py
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tools/deploy/upload.js
+        env:
+          FILES: static/auto_picks_kr.json,static/auto_picks_us.json
