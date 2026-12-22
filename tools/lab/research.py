@@ -7,7 +7,7 @@ SYMS = [("^KS11", "코스피", "KR"), ("^KQ11", "코스닥", "KR"), ("^GSPC", "S
 COST = 0.002
 H = {"User-Agent": "Mozilla/5.0"}
 def get(sym):
-    u = "https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(sym) + "?range=max&interval=1d"
+    u = "https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(sym) + f"?period1=-1262304000&period2={int(time.time())+86400}&interval=1d&events=history"
     for k in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(u, headers=H), timeout=40) as r: return json.loads(r.read().decode())
@@ -74,6 +74,7 @@ def main():
     os.makedirs("static/longhist", exist_ok=True); out = {"made": dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"), "cost": COST, "idx": []}
     for sym, nm, mk in SYMS:
         d = load(sym)
+        print(nm, "수집 행", len(d or []), (d or [("-",0)])[0][0])
         if not d or len(d) < 2000: print("건너뜀", nm); continue
         dates = [x[0] for x in d]; c = [x[1] for x in d]; n = len(c); cut = int(n * 0.6)
         json.dump([[x[0].replace("-", "")[2:], round(x[1], 2)] for x in d], open(f"static/longhist/{sym.strip('^')}.json", "w"), separators=(",", ":"))
