@@ -4,7 +4,7 @@ on:
     - cron: "30 8 * * 1-5"
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, lab-research]
     paths: ["tools/lab/research.py", ".github/workflows/research.yml"]
 permissions:
   id-token: write
@@ -20,7 +20,9 @@ jobs:
         with: { python-version: "3.12" }
       - run: python tools/lab/research.py
       - uses: actions/setup-node@v4
+        if: github.ref == 'refs/heads/main'
         with: { node-version: 20 }
       - run: node tools/deploy/upload.js
+        if: github.ref == 'refs/heads/main'
         env:
           FILES: static/research.json,static/longhist/KS11.json,static/longhist/KQ11.json,static/longhist/GSPC.json,static/longhist/IXIC.json,static/longhist/DJI.json,static/longhist/N225.json
