@@ -1,0 +1,26 @@
+name: 자동매매 연구소 자료
+on:
+  schedule:
+    - cron: "30 8 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/lab/research.py", ".github/workflows/research.yml"]
+permissions:
+  id-token: write
+  contents: read
+concurrency: { group: research, cancel-in-progress: true }
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python tools/lab/research.py
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tools/deploy/upload.js
+        env:
+          FILES: static/research.json,static/longhist/KS11.json,static/longhist/KQ11.json,static/longhist/GSPC.json,static/longhist/IXIC.json,static/longhist/DJI.json,static/longhist/N225.json
