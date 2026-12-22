@@ -469,15 +469,17 @@ async function viewLab(){const D=await J0("static/research.json?d="+kday());
  <div class="note" style="margin-top:10px">통과해도 <b>수익을 보장하지 않습니다</b>. 통과 규칙은 대체로 수익을 키우기보다 <b>큰 하락을 줄이는 효과</b>였습니다.</div>
  <details><summary>시험 방법과 읽는 법</summary><div class="note">가능한 최대 기간 일봉(${ix.map(x=>esc(x.name)+" "+x.start.slice(0,4)+"~").join(" · ")})을 썼습니다. 규칙이 켜진 날만 지수를 보유하고 아니면 현금이며, 신호는 <b>전날 종가</b> 기준, 전환마다 비용 ${(D.cost*100).toFixed(1)}%를 뺐습니다. 앞 60%(학습)와 뒤 40%(검증)를 나눠 <b>둘 다</b> 지수 보유보다 위험 대비 수익(샤프)이 좋아야 통과입니다. 규칙을 여러 개 시험하면 우연히 통과하는 경우가 생기고, 지수는 배당 미포함·현금 이자 0%로 계산했습니다. 자료 갱신 ${esc(D.made)}.</div></details></div>`+
  ix.map(x=>{const best=x.rows.find(r=>r.rule==x.best),hold=x.rows[0],now=best?best.now:null,st=!best?"":now>=1?"hold":now<=0?"cash":"";
-  return `<div class="card gx ${st}"><div class="gh"><div><div class="gk gm">${esc(x.sym.replace("^",""))}</div><h3>${esc(x.name)}</h3></div><span class="gb ${best?"":"n"}">${best?"✓ 검증 통과":"통과 규칙 없음"}</span></div>
+  return `<div class="card gx ${st}"><div class="gh"><div><div class="gk gm">${esc(x.sym.replace("^",""))}</div><h3>${esc(x.name)}</h3></div><span class="gb ${best?"":"n"}">${best?"✓ 지수 시험 통과":"통과 규칙 없음"}</span></div>
   <div class="gp"><div class="mu" style="font-size:12px">${best?"지금 신호":"기준"}</div><div class="gs">${best?`<i class="gd"></i>${now>=1?"보유":now<=0?"현금 대기":Math.round(now*100)+"% 보유"}`:"지수 보유"}</div><div class="mu gm" style="font-size:12px;margin-top:4px">${x.end} 종가 기준</div></div>
   <div class="gr"><span>적용 규칙</span><b>${esc(x.best||"지수 보유가 기준")}</b></div>
   <div class="g2"><div><span>연 수익(전체 기간)</span><b class="gm">${sg((best||hold).full.cagr)}</b><span>${best?"지수 보유 "+sg(hold.full.cagr):"지수 보유 기준"}</span></div><div><span>최대 낙폭</span><b class="gm dn">${(best||hold).full.mdd}%</b><span>${best?"지수 보유 "+hold.full.mdd+"%":"지수 보유 기준"}</span></div></div>
   <div class="gp">${labChart(x.curve_hold,x.curve_pick)}<div class="glg">${best?`<span style="color:var(--g)">━ 선택 규칙</span><span style="color:var(--c)">┅ 지수 보유</span>`:`<span style="color:var(--g)">━ 지수 보유</span>`}<span>세로축 로그 · ${x.start.slice(0,4)}~${x.end.slice(0,4)}년 · ${fmt(x.n)}일</span></div></div>
+  ${LABRE[x.sym]&&(x.sym=="^KS11"?"100일선 위":"20일선 위(단기)")==x.best?`<div class="note" style="margin-top:10px"><b>실제 ETF로 다시 시험</b> (${LABRE[x.sym][0]}, 다음 날 시가에 매매)<br>규칙 ${LABRE[x.sym][1]} / 그냥 보유 ${LABRE[x.sym][2]}<br>${LABRE[x.sym][3]}.</div>`:""}
   <details><summary>규칙별 성적표 (${x.rows.length}개)</summary><div style="overflow-x:auto" tabindex="0" role="region" aria-label="${esc(x.name)} 규칙별 성적표"><table><tr><th>규칙</th><th>연수익</th><th>최대낙폭</th><th>학습샤프</th><th>검증샤프</th><th>검증 연수익</th><th>매매/년</th><th>판정</th></tr>
   ${x.rows.map(r=>`<tr class="${r.rule==x.best?"best":""}"><td>${esc(r.rule)}</td><td>${r.full.cagr}%</td><td class="dn">${r.full.mdd}%</td><td>${r.ins.sharpe}</td><td>${r.oos.sharpe}</td><td>${r.oos.cagr}%</td><td>${r.full.trades_yr}</td><td>${r.pass?'<span class="gb">통과</span>':"-"}</td></tr>`).join("")}</table></div></details>
   <div class="gc">${x.decade.map(d=>`<span class="gm">${d.y}년대 <b class="${d.ret>0?"up":d.ret<0?"dn":""}">${d.ret>0?"+":""}${fmt(d.ret)}%</b></span>`).join("")}</div></div>`}).join("")+
  `<div class="card"><div class="note">이 표는 과거 자료에 대한 연구 결과이며 <b>매수·매도 추천이 아니고 수익을 보장하지 않습니다</b>. 투자 판단과 손익은 본인 책임입니다. 실제 주문·계좌 연결 기능은 없습니다.</div></div>`}
+const LABRE={"^KS11":["KODEX 200 · 2002~2026","연 10.4%·낙폭 −35%","연 12.4%·낙폭 −53%","수익은 줄고 낙폭도 줄었습니다"],"^KQ11":["KODEX 코스닥150 · 2015~2026","연 1.3%·낙폭 −37%","연 1.5%·낙폭 −57%","수익은 늘지 않았습니다. 지수 시험만큼 좋지 않습니다"]};/* 2026-12-23 실제 ETF·다음 날 시가 체결 재시험(회당 비용 0.1%) */
 /* lists */
 const ACTS=["추세 강세","관심","중립","주의","추세 약세"];
 /* 11-17 회장님 지시 "등급은 10년치 분석에": 1,243종목 × 10년(93만 표본, tools/lab/grade10y.py) 재검증 결과를 그대로 공개 */
