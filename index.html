@@ -325,7 +325,7 @@ body:not(.pc) .hero .hmini b,body[data-mt=dark] .hero .hmini b{color:#fff}
 <button data-v="macro" onclick="go('macro')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>매크로</button>
 <button data-v="news" onclick="go('news')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>속보</button>
 <button data-v="score" onclick="go('score')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>성적표</button>
-<button data-v="paper" onclick="go('paper')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg>모의투자</button>
+<button data-v="paper" onclick="go('paper')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg>모의투자</button><button data-v="lab" onclick="go('lab')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/></svg><span>연구소</span></button>
 </nav>
 <script>
 const $=s=>document.querySelector(s);
@@ -437,7 +437,24 @@ function go(v,arg,popY){if(!gate())return;
   if(popY===undefined){try{if(!history.state||!history.state.v){VIEW=v;CURARG=arg||null;NAVN=0;history.replaceState(navState(),"")}else{history.replaceState(navState(),"");NAVN++;VIEW=v;CURARG=arg||null;history.pushState(navState(),"")}}catch(x){}}else{CURARG=arg||null}
   VIEW=v;clearInterval(TIMER);setTimeout(rtTick,300);setTimeout(rtTick,1500);setTimeout(nightTick,300);setTimeout(()=>usTick(true),400);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==v));window.scrollTo(0,0);
   $("#view").innerHTML='<div class="empty">불러오는 중…</div>';
-  ({kr:viewKR,us:viewUS,macro:viewMacro,news:viewNews,paper:viewPaper,score:viewScore,find:viewFind,stock:viewStock})[v](arg).then(()=>pcLayout(v)).then(()=>{if(popY)setTimeout(()=>window.scrollTo(0,popY),350)}).catch(e=>{$("#view").innerHTML=`<div class="card"><div class="empty">자료를 불러오지 못했습니다.<br><span class="note">${esc(e.message)}</span><br>${retryBtn(v,arg)}</div></div>`})}
+  ({kr:viewKR,us:viewUS,macro:viewMacro,news:viewNews,paper:viewPaper,lab:viewLab,score:viewScore,find:viewFind,stock:viewStock})[v](arg).then(()=>pcLayout(v)).then(()=>{if(popY)setTimeout(()=>window.scrollTo(0,popY),350)}).catch(e=>{$("#view").innerHTML=`<div class="card"><div class="empty">자료를 불러오지 못했습니다.<br><span class="note">${esc(e.message)}</span><br>${retryBtn(v,arg)}</div></div>`})}
+
+/* 자동매매 연구소: 장기 지수 일봉(최대 30~96년)으로 매매 규칙을 학습/검증 구간 나눠 시험한 표. 참고용·수익 보장 없음 */
+function labChart(h,p){const all=h.concat(p).map(x=>Math.log(x[1])),mn=Math.min(...all),mx=Math.max(...all),W=600,H=170,X=(i,n)=>(i/(n-1)*W).toFixed(1),Y=v=>(H-(Math.log(v)-mn)/(mx-mn||1)*H).toFixed(1),L=a=>a.map((x,i)=>X(i,a.length)+","+Y(x[1])).join(" ");
+ return `<svg viewBox="0 0 ${W} ${H+4}" style="width:100%;height:auto;display:block" role="img" aria-label="그냥 들고 있기와 선택 규칙의 누적 수익 비교"><polyline points="${L(h)}" fill="none" stroke="#9aa4b2" stroke-width="1.6"/><polyline points="${L(p)}" fill="none" stroke="var(--up)" stroke-width="1.8"/></svg><div class="legend"><span>━ 그냥 들고 있기</span><span class="up">━ 선택 규칙</span><span class="mu">(세로축은 로그, 시작=1)</span></div>`}
+async function viewLab(){const D=await J0("static/research.json?d="+kday());
+ const ix=D.idx;$("#view").innerHTML=`<div class="card"><h3>자동매매 연구소 <span class="pill" style="font-size:11px">참고용·실제 주문 아님</span></h3>
+ <div class="note">코스피·코스닥·S&amp;P500·나스닥·다우·닛케이의 <b>가능한 최대 기간 일봉</b>(${ix.map(x=>x.name+" "+x.start.slice(0,4)+"~").join(" · ")})으로 매매 규칙 ${ix[0].rows.length-1}개를 시험했습니다. 규칙이 켜진 날만 지수를 보유하고 아니면 현금이며, 신호는 <b>전날 종가</b> 기준, 전환마다 비용 ${(D.cost*100).toFixed(1)}%를 뺐습니다. 앞 60%(학습)와 뒤 40%(검증)를 나눠 <b>둘 다</b> '그냥 들고 있기'보다 위험 대비 수익(샤프)이 좋아야 통과입니다.</div>
+ <div class="note" style="margin-top:6px"><b>읽는 법</b>: 통과해도 수익을 보장하지 않습니다. 규칙을 여러 개 시험하면 우연히 통과하는 경우가 생기고, 지수는 배당 미포함·현금 이자 0%로 계산했습니다. 대부분의 통과 규칙은 수익을 키우기보다 <b>큰 하락(낙폭)을 줄이는 효과</b>였습니다. 자료 갱신 ${esc(D.made)}.</div></div>`+
+ ix.map(x=>{const best=x.rows.find(r=>r.rule==x.best),hold=x.rows[0],now=best?best.now:1;
+  return `<div class="card"><h3>${esc(x.name)} <span class="mu" style="font-size:12px">${x.start} ~ ${x.end} · ${fmt(x.n)}일</span></h3>
+  <div class="pr2"><span><b>${x.best?"검증 통과 규칙":"통과 규칙 없음"}</b></span><span class="${x.best?"up":""}">${esc(x.best||"지수 보유가 기준")}</span><span>${x.best?(now>=1?"지금 신호: 보유":now<=0?"지금 신호: 현금 대기":"지금 신호: "+Math.round(now*100)+"% 보유"):""}</span></div>
+  ${x.best?`<div class="pr2"><span>연 수익(전체)</span><span>${best.full.cagr}% <span class="mu">(들고 있기 ${hold.full.cagr}%)</span></span><span>최대 낙폭 ${best.full.mdd}% <span class="mu">(${hold.full.mdd}%)</span></span></div>`:""}
+  ${labChart(x.curve_hold,x.curve_pick)}
+  <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">규칙별 성적표 (${x.rows.length}개)</summary><div style="overflow-x:auto"><table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:6px"><tr class="mu"><th align="left">규칙</th><th>연수익</th><th>최대낙폭</th><th>학습샤프</th><th>검증샤프</th><th>검증 연수익</th><th>매매/년</th><th></th></tr>
+  ${x.rows.map(r=>`<tr style="border-top:1px solid var(--line)${r.rule==x.best?";font-weight:700":""}"><td>${esc(r.rule)}</td><td align="center">${r.full.cagr}%</td><td align="center" class="dn">${r.full.mdd}%</td><td align="center">${r.ins.sharpe}</td><td align="center">${r.oos.sharpe}</td><td align="center">${r.oos.cagr}%</td><td align="center">${r.full.trades_yr}</td><td align="center" class="up">${r.pass?"통과":""}</td></tr>`).join("")}</table></div></details>
+  <div class="note" style="margin-top:6px">${x.decade.map(d=>`${d.y}년대 ${d.ret>0?"+":""}${fmt(d.ret)}%`).join(" · ")} <span class="mu">(지수 기간 수익)</span></div></div>`}).join("")+
+ `<div class="card"><div class="note">이 표는 과거 자료에 대한 연구 결과이며 <b>매수·매도 추천이 아니고 수익을 보장하지 않습니다</b>. 투자 판단과 손익은 본인 책임입니다. 실제 주문·계좌 연결 기능은 없습니다.</div></div>`}
 /* lists */
 const ACTS=["추세 강세","관심","중립","주의","추세 약세"];
 /* 11-17 회장님 지시 "등급은 10년치 분석에": 1,243종목 × 10년(93만 표본, tools/lab/grade10y.py) 재검증 결과를 그대로 공개 */
